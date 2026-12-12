@@ -16,6 +16,7 @@ const teamRoutes = require("./routes/teamRoutes");
 const activityRoutes = require("./routes/activityRoutes");
 const businessRoutes = require("./routes/businessRoutes");
 const { ensureDemoUserAndData } = require("./utils/seedDemoData");
+const { ensureTransactionIndexes } = require("./utils/businessHelpers");
 
 const app = express();
 
@@ -69,6 +70,7 @@ mongoose
   .connect(MONGO_URI)
   .then(async () => {
     console.log("FinSight MongoDB connected");
+    await ensureTransactionIndexes();
     await ensureDemoUserAndData();
     app.listen(PORT, () => {
       console.log(`FinSight API listening on port ${PORT}`);

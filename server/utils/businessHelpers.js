@@ -148,6 +148,23 @@ async function syncBusinessNotifications(businessId) {
   }
 }
 
+async function ensureTransactionIndexes() {
+  // Deployed DBs may still carry the legacy unique+sparse index on
+  // (userId, recurringId, scheduledDateKey), which rejects every
+  // non-recurring transaction after the first as a duplicate null key.
+  // Drop it and let Mongoose create the current partial index instead.
+  const indexes = await Transaction.collection.indexes();
+  for (const idx of indexes) {
+    const keys = Object.keys(idx.key || {}).join(",");
+    const isRecurringDedupIndex = keys === "userId,recurringId,scheduledDateKey";
+    if (isRecurringDedupIndex && idx.unique && !idx.partialFilterExpression) {
+      console.log(`Dropping legacy transaction index "${idx.name}"`);
+      await Transaction.collection.dropIndex(idx.name);
+    }
+  }
+  await Transaction.createIndexes();
+}
+
 async function generateDueRecurringTransactions(businessId) {
   const now = new Date();
   const todayEnd = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 23, 59, 59));
@@ -212,5 +229,6 @@ module.exports = {
   recordActivity,
   advanceScheduleDate,
   syncBusinessNotifications,
-  generateDueRecurringTransactions
+  generateDueRecurringTransactions,
+  ensureTransactionIndexes
 };

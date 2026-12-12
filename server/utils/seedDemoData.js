@@ -180,9 +180,21 @@ async function ensureDemoUserAndData() {
     });
   }
 
+  const demoTransactions = buildDemoTransactions(demoUser._id);
   const txCount = await Transaction.countDocuments({ userId: demoUser._id });
-  if (txCount === 0) {
-    await Transaction.insertMany(buildDemoTransactions(demoUser._id));
+  if (txCount < demoTransactions.length) {
+    // Top up an incomplete seed (e.g. databases where only the first demo
+    // row landed) instead of skipping seeding forever once any row exists.
+    const keyOf = (t) =>
+      [t.type, t.category, t.amount, new Date(t.date).toISOString().slice(0, 10), t.description || ""].join("|");
+    const existingKeys = new Set(
+      (await Transaction.find({ userId: demoUser._id }).lean()).map(keyOf)
+    );
+    const missing = demoTransactions.filter((t) => !existingKeys.has(keyOf(t)));
+    if (missing.length > 0) {
+      await Transaction.insertMany(missing, { ordered: false });
+      console.log(`Demo seed repaired: inserted ${missing.length} missing transaction(s)`);
+    }
   }
 
   const budgetCount = await Budget.countDocuments({ userId: demoUser._id });
@@ -325,4 +337,4 @@ async function ensureDemoUserAndData() {
   return demoUser;
 }
 
-module.exports = { ensureDemoUserAndData, DEMO_EMAIL };
+module.exports = { ensureDemoUserAndData, buildDemoTransactions, DEMO_EMAIL };

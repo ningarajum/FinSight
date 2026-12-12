@@ -14,16 +14,25 @@ const transactionSchema = new mongoose.Schema(
       default: "Bank Transfer"
     },
     isRecurring: { type: Boolean, default: false },
-    recurringId: { type: mongoose.Schema.Types.ObjectId, ref: "RecurringTransaction", default: null },
-    scheduledDateKey: { type: String, default: null }
+    // No null default: nulls here would all collide in the dedup index below.
+    recurringId: { type: mongoose.Schema.Types.ObjectId, ref: "RecurringTransaction", default: undefined },
+    scheduledDateKey: { type: String, default: undefined }
   },
   { timestamps: true }
 );
 
 transactionSchema.index({ userId: 1, date: -1 });
+// Dedup guard for generated recurring entries only. Partial filter keeps
+// ordinary transactions (no recurringId/scheduledDateKey) out of the index.
 transactionSchema.index(
   { userId: 1, recurringId: 1, scheduledDateKey: 1 },
-  { unique: true, sparse: true }
+  {
+    unique: true,
+    partialFilterExpression: {
+      recurringId: { $type: "objectId" },
+      scheduledDateKey: { $type: "string" }
+    }
+  }
 );
 
 module.exports = mongoose.model("Transaction", transactionSchema);
