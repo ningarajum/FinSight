@@ -19,7 +19,19 @@ const { ensureDemoUserAndData } = require("./utils/seedDemoData");
 
 const app = express();
 
-app.use(cors());
+// Comma separated list of allowed browser origins (set CORS_ORIGIN in production).
+// When empty, every origin is allowed, which is convenient for local development.
+const allowedOrigins = (process.env.CORS_ORIGIN || "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+app.set("trust proxy", 1);
+app.use(
+  cors({
+    origin: allowedOrigins.length > 0 ? allowedOrigins : true
+  })
+);
 app.use(express.json());
 
 app.get("/api/health", (req, res) => {
@@ -59,9 +71,10 @@ mongoose
     console.log("FinSight MongoDB connected");
     await ensureDemoUserAndData();
     app.listen(PORT, () => {
-      console.log(`FinSight API running on http://localhost:${PORT}`);
+      console.log(`FinSight API listening on port ${PORT}`);
     });
   })
   .catch((error) => {
     console.error("MongoDB connection failed:", error.message);
+    process.exit(1);
   });
