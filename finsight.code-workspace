@@ -1,0 +1,15 @@
+{
+  "folders": [
+    {
+      "name": "FinSight Client (React + Recharts)",
+      "path": "client"
+    },
+    {
+      "name": "FinSight Server (Express + MongoDB)",
+      "path": "server"
+    }
+  ],
+  "settings": {
+    "editor.tabSize": 2
+  }
+}
